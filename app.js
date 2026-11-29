@@ -271,7 +271,7 @@ function buildSlides(s, roastMode) {
     <p class="anim">${esc(s.persona.line)}${s.hasClock ? ` Peak hour: <b>${hourLabel(s.peakHour)}</b>.` : ''}</p>
     ${clock}</div>`);
 
-  if (s.topRepo) {
+  if (s.topRepo && s.topRepo.stargazers_count > 0) {
     out.push(`<div class="slide s-repo">
       <div class="k anim">Your star repo</div>
       <h2 class="anim" style="word-break:break-word">${esc(s.topRepo.name)}</h2>
