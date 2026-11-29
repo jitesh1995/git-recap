@@ -19,6 +19,7 @@ Free · No login · No tracking · No server · 100% open source
 - **Top languages** across the repos you worked on this year
 - **Your developer personality**: The Midnight Merger 🦉, The Weekend Warrior ⚔️, The Dawn Deployer 🌅 and more, based on when you actually code
 - **Your star repo** and total stars earned
+- **Battle a friend ⚔️**: two usernames go head to head on 6 stats, with a winner and a battle card (`?u=you&vs=friend`)
 - **Roast mode 🔥**: gentle, specific roasts built from your real stats (or switch it off for highlights)
 - **A shareable card** (1080×1350), ready for X, LinkedIn or Instagram
 - **A badge for your profile README**:

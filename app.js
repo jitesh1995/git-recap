@@ -150,12 +150,13 @@ function analyze({ user, repos, events, contrib }) {
   const hasClock = (events || []).length >= 5;
   const peakHour = hasClock ? hours.indexOf(Math.max(...hours)) : null;
 
+  const langCount = Object.keys(langW).length;
   const s = {
     login: user.login, name: user.name || user.login, avatar: user.avatar_url, followers: user.followers || 0,
     joined: (user.created_at || '').slice(0, 4), publicRepos: user.public_repos || 0,
     total, active, longest, longestEnd, best, busiestMonth, busiestWeekday, weekendShare, daysSoFar,
     perDay: total / daysSoFar, heat, limited,
-    stars, topRepo, newRepos, zeroStar, forks, ownCount: own.length, langs,
+    stars, topRepo, newRepos, zeroStar, forks, ownCount: own.length, langs, langCount,
     hours, peakHour, hasClock, pushes, prs, issues, starred, reviews, eventCount: (events || []).length,
   };
   s.persona = persona(s);
@@ -295,6 +296,9 @@ function buildSlides(s, roastMode) {
       <button id="share-li">LinkedIn</button>
       <button id="copy-link">Copy link</button>
       <button id="again">Try another</button>
+    </div>
+    <div class="badge-box">⚔️ <b style="color:#fff">Battle a friend.</b> See who had the better year:
+      <div class="battle-box"><input id="battle-input" placeholder="friend's username" spellcheck="false" autocapitalize="off" maxlength="39"><button id="battle-go">Fight</button></div>
     </div>
     <div class="badge-box">Add this badge to your GitHub profile README:
       <img id="badge-img" alt="Git Recap badge">
@@ -456,36 +460,153 @@ function wireCard(s, roastMode) {
   const md = `[![Git Recap ${YEAR}](${badge})](${shareUrl(s)})`;
   $('badge-img').src = badge; $('badge-md').textContent = md;
   $('copy-badge').onclick = () => copy(md);
+  const fight = () => { const v = $('battle-input').value.trim(); if (v) runVersus(s.login, v); };
+  $('battle-go').onclick = fight;
+  $('battle-input').onkeydown = e => { if (e.key === 'Enter') fight(); };
 }
+
+/* ---------------- battle mode ---------------- */
+function battleRows(a, b) {
+  return [
+    ['Contributions', a.total, b.total, fmt],
+    ['Longest streak', a.longest, b.longest, v => `${v} day${v === 1 ? '' : 's'}`],
+    ['Active days', a.active, b.active, fmt],
+    ['Biggest day', a.best.count, b.best.count, fmt],
+    ['Stars earned', a.stars, b.stars, v => '★ ' + fmt(v)],
+    ['Languages', a.langCount, b.langCount, fmt],
+  ].map(([k, x, y, f]) => ({ k, fx: f(x), fy: f(y), win: x > y ? 'a' : y > x ? 'b' : 'tie' }));
+}
+
+function verdict(a, b, rows) {
+  const aw = rows.filter(r => r.win === 'a').length, bw = rows.filter(r => r.win === 'b').length;
+  if (aw === bw) return { winner: null, score: `${aw}–${bw}`, line: `${aw}–${bw}. Too close to call. Rematch in 2027.` };
+  const [w, l, hi, lo] = aw > bw ? [a, b, aw, bw] : [b, a, bw, aw];
+  const outs = [`${l.login}, there's always 2027.`, `${l.login} has been notified. Thoughts and prayers.`,
+    `${l.login}, maybe touch some code this December.`, `${l.login} demands a rematch.`];
+  const pick = lo === 0 ? 'Flawless victory.' : outs[(a.login.length + b.login.length) % outs.length];
+  return { winner: w, score: `${hi}–${lo}`, line: `${w.login} wins ${hi}–${lo}. ${pick}` };
+}
+
+async function drawVersus(a, b) {
+  const c = $('vs-canvas'), ctx = c.getContext('2d');
+  const W = 1080, H = 1350, F = getComputedStyle(document.body).fontFamily;
+  const rows = battleRows(a, b), v = verdict(a, b, rows);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0b0b14'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#7b5cff'); g.addColorStop(1, '#ff4fa3');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 500);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `800 30px ${F}`; ctx.letterSpacing = '6px';
+  ctx.fillText(`GIT RECAP ${YEAR} · BATTLE`, W / 2, 84); ctx.letterSpacing = '0px';
+  const [avA, avB] = await Promise.all([loadAvatar(a.avatar), loadAvatar(b.avatar)]);
+  const people = [[a, avA, 270], [b, avB, 810]];
+  for (const [p, av, x] of people) {
+    ctx.save(); ctx.beginPath(); ctx.arc(x, 250, 110, 0, Math.PI * 2); ctx.closePath();
+    if (av) { ctx.clip(); ctx.drawImage(av, x - 110, 140, 220, 220); }
+    else { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 100px ${F}`; ctx.fillText(p.login[0].toUpperCase(), x, 285); }
+    ctx.restore();
+    const won = v.winner && v.winner.login === p.login;
+    ctx.strokeStyle = won ? '#c6ff3d' : '#fff'; ctx.lineWidth = won ? 12 : 8;
+    ctx.beginPath(); ctx.arc(x, 250, 113, 0, Math.PI * 2); ctx.stroke();
+    if (won) { ctx.font = `80px ${F}`; ctx.fillText('👑', x + 95, 175); }
+    ctx.fillStyle = '#fff'; ctx.font = `900 44px ${F}`; fitText(ctx, p.login, x, 425, 400, 44, F);
+  }
+  ctx.fillStyle = '#c6ff3d'; ctx.beginPath(); ctx.arc(W / 2, 250, 62, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.font = `900 50px ${F}`; ctx.fillText('VS', W / 2, 268);
+  rows.forEach((r, i) => {
+    const y = 545 + i * 102;
+    if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.045)'; ctx.fillRect(40, y - 10, W - 80, 102); }
+    ctx.fillStyle = '#a7a7c2'; ctx.font = `700 24px ${F}`; ctx.fillText(r.k.toUpperCase(), W / 2, y + 52);
+    const col = side => r.win === 'tie' ? '#fff' : r.win === side ? '#c6ff3d' : '#5d5d78';
+    ctx.font = `900 52px ${F}`;
+    ctx.fillStyle = col('a'); fitText(ctx, r.fx, 230, y + 62, 330, 52, F);
+    ctx.fillStyle = col('b'); fitText(ctx, r.fy, 850, y + 62, 330, 52, F);
+  });
+  ctx.fillStyle = v.winner ? '#c6ff3d' : '#fff'; roundRect(ctx, 40, 1175, W - 80, 110, 26); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.font = `900 38px ${F}`; fitText(ctx, v.line, W / 2, 1243, W - 140, 38, F);
+  ctx.fillStyle = '#6f6f8c'; ctx.font = `700 24px ${F}`; ctx.fillText(siteHost(), W / 2, 1325);
+  ctx.textAlign = 'left';
+  return v;
+}
+
+let vsPair = null;
+async function openVersus(a, b) {
+  vsPair = [a, b];
+  show('versus');
+  history.replaceState(null, '', `?u=${encodeURIComponent(a.login)}&vs=${encodeURIComponent(b.login)}`);
+  const v = await drawVersus(a, b);
+  const link = `${siteBase()}?u=${encodeURIComponent(a.login)}&vs=${encodeURIComponent(b.login)}`;
+  const text = `${a.login} vs ${b.login} on Git Recap ${YEAR} ⚔️ ${v.line} Battle your friends:`;
+  $('vs-dl').onclick = () => $('vs-canvas').toBlob(blob => {
+    const el = document.createElement('a'); el.href = URL.createObjectURL(blob);
+    el.download = `git-recap-${YEAR}-${a.login}-vs-${b.login}.png`; el.click(); setTimeout(() => URL.revokeObjectURL(el.href), 4000);
+  }, 'image/png');
+  $('vs-x').onclick = () => window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`, '_blank', 'noopener');
+  $('vs-copy').onclick = () => copy(link);
+  $('vs-rematch').onclick = () => openVersus(b, a);
+  $('vs-back').onclick = () => { cancelAnimationFrame(timer); show('home'); history.replaceState(null, '', location.pathname); };
+}
+$('vs-star').href = REPO_URL;
 
 /* ---------------- main ---------------- */
 const LOADING = ['Reading your commits…', 'Counting your streaks…', 'Judging your variable names…', 'Measuring your caffeine intake…', 'Wrapping it up…'];
-async function run(u, roastMode) {
-  u = u.trim().replace(/^@/, '').replace(/^https?:\/\/github\.com\//i, '').split('/')[0];
+const cleanName = u => String(u || '').trim().replace(/^@/, '').replace(/^https?:\/\/github\.com\//i, '').split('/')[0];
+const validName = u => /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(u);
+
+async function withLoading(fn) {
   $('error').textContent = '';
-  if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(u)) { $('error').textContent = "That doesn't look like a GitHub username."; return; }
+  cancelAnimationFrame(timer);
   show('loading');
   let li = 0; $('loading-text').textContent = LOADING[0];
   const iv = setInterval(() => { li = (li + 1) % LOADING.length; $('loading-text').textContent = LOADING[li]; }, 1100);
-  try {
-    const raw = await gather(u);
-    const s = analyze(raw);
-    history.replaceState(null, '', `?u=${encodeURIComponent(s.login)}${roastMode ? '&roast=1' : ''}`);
-    openStory(s, roastMode);
-  } catch (e) {
+  try { await fn(); }
+  catch (e) {
     show('home');
     const m = String(e.message);
-    $('error').textContent = m === 'NOT_FOUND' ? `No GitHub user called "${u}".`
+    $('error').textContent = m.startsWith('NOT_FOUND') ? `No GitHub user called "${m.split(':')[1] || ''}".`
       : m.startsWith('RATE:') ? `GitHub's free limit was hit for your network. Try again in about ${m.slice(5)} min.`
       : 'Could not reach GitHub. Check your connection and try again.';
   } finally { clearInterval(iv); }
 }
+const load = u => gather(u).then(analyze).catch(e => { throw new Error(e.message === 'NOT_FOUND' ? 'NOT_FOUND:' + u : e.message); });
 
-$('form').addEventListener('submit', e => { e.preventDefault(); run($('username').value, $('roast').checked); });
+function run(u, roastMode) {
+  u = cleanName(u);
+  if (!validName(u)) { $('error').textContent = "That doesn't look like a GitHub username."; return; }
+  return withLoading(async () => {
+    const s = await load(u);
+    history.replaceState(null, '', `?u=${encodeURIComponent(s.login)}${roastMode ? '&roast=1' : ''}`);
+    openStory(s, roastMode);
+  });
+}
+
+function runVersus(u1, u2) {
+  u1 = cleanName(u1); u2 = cleanName(u2);
+  if (!validName(u1) || !validName(u2)) { show('home'); $('error').textContent = "One of those doesn't look like a GitHub username."; return; }
+  if (u1.toLowerCase() === u2.toLowerCase()) { show('home'); $('error').textContent = "You can't battle yourself. Pick a friend!"; return; }
+  return withLoading(async () => {
+    const [a, b] = await Promise.all([load(u1), load(u2)]);
+    await openVersus(a, b);
+  });
+}
+
+$('vs-toggle').addEventListener('click', () => {
+  const on = $('vs-wrap').hidden;
+  $('vs-wrap').hidden = !on;
+  $('vs-toggle').textContent = on ? '← Just my recap' : '⚔️ Battle a friend instead';
+  $('go').textContent = on ? 'Start the battle ⚔️' : 'Unwrap my year';
+  if (on) $('vs-user').focus();
+});
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!$('vs-wrap').hidden && $('vs-user').value.trim()) runVersus($('username').value, $('vs-user').value);
+  else run($('username').value, $('roast').checked);
+});
 document.querySelectorAll('.examples button').forEach(b => b.addEventListener('click', () => { $('username').value = b.dataset.u; run(b.dataset.u, $('roast').checked); }));
 
 const q = new URLSearchParams(location.search);
-if (q.get('u')) { $('username').value = q.get('u'); $('roast').checked = q.get('roast') === '1'; run(q.get('u'), q.get('roast') === '1'); }
+if (q.get('u') && q.get('vs')) { $('username').value = q.get('u'); runVersus(q.get('u'), q.get('vs')); }
+else if (q.get('u')) { $('username').value = q.get('u'); $('roast').checked = q.get('roast') === '1'; run(q.get('u'), q.get('roast') === '1'); }
 
 window.__gitRecap = { analyze }; // handy for tests
 })();

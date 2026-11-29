@@ -23,8 +23,8 @@ h1{font-size:clamp(48px,11vw,92px);line-height:.95;font-weight:900;letter-spacin
 .input-wrap{display:flex;align-items:center;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:18px;padding:0 18px;transition:border-color .2s}
 .input-wrap:focus-within{border-color:var(--lime)}
 .at{color:var(--muted);font-size:22px;font-weight:700}
-#username{flex:1;background:none;border:0;outline:0;color:var(--fg);font-size:22px;padding:18px 8px;font-weight:600;min-width:0}
-#username::placeholder{color:#6b6b88}
+#username,#vs-user{flex:1;background:none;border:0;outline:0;color:var(--fg);font-size:22px;padding:18px 8px;font-weight:600;min-width:0}
+#username::placeholder,#vs-user::placeholder{color:#6b6b88}
 .roast-toggle{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
 .roast-toggle input{position:absolute;opacity:0;pointer-events:none}
 .switch{width:44px;height:26px;border-radius:99px;background:#2a2a40;position:relative;transition:background .2s}
@@ -118,3 +118,19 @@ h1{font-size:clamp(48px,11vw,92px);line-height:.95;font-weight:900;letter-spacin
 .tap-right{right:0;width:70%}
 #story.on-card .tap{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- battle mode ---------- */
+.vs-toggle{color:var(--muted);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.vs-toggle:hover{color:#fff}
+.vs-wrap .at{font-size:18px;white-space:nowrap}
+#versus{justify-content:center;padding:24px 16px 40px;overflow-y:auto}
+#versus.active{display:flex}
+.vs-inner{width:100%;max-width:480px}
+.vs-inner .k{font-size:14px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:14px}
+#vs-canvas{width:100%;height:auto;border-radius:18px;display:block;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.vs-foot{text-align:center;font-size:13px;color:#7c7c99;margin-top:16px}
+.vs-foot a{font-weight:800;color:var(--muted)}
+.battle-box{display:flex;gap:8px;margin-top:10px}
+.battle-box input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);border-radius:14px;color:#fff;font-size:16px;padding:12px 14px;outline:0}
+.battle-box input:focus{border-color:var(--lime)}
+.battle-box button{background:var(--pink);color:#fff;font-weight:900;padding:0 16px;border-radius:14px}

@@ -25,6 +25,11 @@
         <span class="at">@</span>
         <input id="username" name="username" placeholder="github username" spellcheck="false" autocapitalize="off" required maxlength="39">
       </div>
+      <div class="input-wrap vs-wrap" id="vs-wrap" hidden>
+        <span class="at">vs @</span>
+        <input id="vs-user" name="vs" placeholder="friend's username" spellcheck="false" autocapitalize="off" maxlength="39">
+      </div>
+      <button type="button" class="vs-toggle" id="vs-toggle">⚔️ Battle a friend instead</button>
       <label class="roast-toggle">
         <input type="checkbox" id="roast">
         <span class="switch"></span>
@@ -41,6 +46,21 @@
 <section id="loading" class="screen">
   <div class="loader"><div></div><div></div><div></div></div>
   <p id="loading-text">Reading your commits…</p>
+</section>
+
+<section id="versus" class="screen">
+  <div class="vs-inner">
+    <div class="k" style="text-align:center">Git Recap 2026 · Battle</div>
+    <canvas id="vs-canvas" width="1080" height="1350" aria-label="Battle card"></canvas>
+    <div class="actions">
+      <button class="primary" id="vs-dl">⬇ Download battle card</button>
+      <button id="vs-x">Post on X</button>
+      <button id="vs-copy">Copy link</button>
+      <button id="vs-rematch">Swap sides</button>
+      <button id="vs-back">Back</button>
+    </div>
+    <p class="vs-foot">Free & open source. <a id="vs-star" target="_blank" rel="noopener">★ Star Git Recap on GitHub</a></p>
+  </div>
 </section>
 
 <section id="story" class="screen" aria-live="polite">
