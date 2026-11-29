@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Git Recap 2026: your year in code</title>
+<meta name="description" content="Free year-in-review for any GitHub username. Contributions, streaks, languages, your developer personality and an optional roast. No login, no tracking.">
+<meta property="og:title" content="Git Recap 2026: your year in code">
+<meta property="og:description" content="Type any GitHub username. Get your 2026 in code: streaks, languages, personality and a roast if you dare.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0b14">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff4fa3'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'>26</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="home" class="screen active">
+  <div class="home-inner">
+    <div class="pill">FREE · NO LOGIN · OPEN SOURCE</div>
+    <h1>Your <span class="grad">2026</span><br>in code.</h1>
+    <p class="sub">Type any GitHub username and get a year-in-review you'll actually want to share.</p>
+    <form id="form" autocomplete="off">
+      <div class="input-wrap">
+        <span class="at">@</span>
+        <input id="username" name="username" placeholder="github username" spellcheck="false" autocapitalize="off" required maxlength="39">
+      </div>
+      <label class="roast-toggle">
+        <input type="checkbox" id="roast">
+        <span class="switch"></span>
+        <span>Roast mode 🔥</span>
+      </label>
+      <button type="submit" id="go">Unwrap my year</button>
+    </form>
+    <p id="error" class="error" role="alert"></p>
+    <div class="examples">Try: <button type="button" data-u="torvalds">torvalds</button><button type="button" data-u="gaearon">gaearon</button><button type="button" data-u="sindresorhus">sindresorhus</button></div>
+  </div>
+  <footer class="foot">Uses only public GitHub data, fetched straight from your browser. Not affiliated with GitHub. <a href="https://github.com/" id="repo-link" target="_blank" rel="noopener">Star it on GitHub ★</a></footer>
+</main>
+
+<section id="loading" class="screen">
+  <div class="loader"><div></div><div></div><div></div></div>
+  <p id="loading-text">Reading your commits…</p>
+</section>
+
+<section id="story" class="screen" aria-live="polite">
+  <div class="frame">
+    <div class="slides" id="slides"></div>
+    <div class="tap tap-left" id="tap-left"></div>
+    <div class="tap tap-right" id="tap-right"></div>
+    <div class="bars" id="bars"></div>
+    <button class="close" id="close" aria-label="Close">✕</button>
+  </div>
+  <div class="toast" id="toast"></div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
