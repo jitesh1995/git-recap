@@ -34,7 +34,7 @@ Free · No login · No tracking · No server · 100% open source
 
 ## Share links
 
-Every recap has its own link: `https://jitesh1995.github.io/git-recap/?u=octocat`. Add `&roast=1` to send someone straight to the roast.
+Every recap has its own link: `https://jitesh1995.github.io/git-recap/?u=your-username`. Add `&roast=1` to send someone straight to the roast.
 
 ## Privacy
 
