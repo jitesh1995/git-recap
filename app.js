@@ -58,10 +58,10 @@ async function getContrib(u) {
 
 function cacheGet(u) {
   try { const c = JSON.parse(sessionStorage.getItem('gr:' + u.toLowerCase()));
-    if (c && Date.now() - c.t < 30 * 60000) return c.d; } catch {}
+    if (c && Date.now() - c.t < 30 * 60000) return c.d; } catch { /* storage unavailable (private mode): skip cache */ }
   return null;
 }
-function cacheSet(u, d) { try { sessionStorage.setItem('gr:' + u.toLowerCase(), JSON.stringify({ t: Date.now(), d })); } catch {} }
+function cacheSet(u, d) { try { sessionStorage.setItem('gr:' + u.toLowerCase(), JSON.stringify({ t: Date.now(), d })); } catch { /* storage full or blocked: caching is optional */ } }
 
 async function gather(u) {
   const cached = cacheGet(u);
@@ -166,7 +166,7 @@ function analyze({ user, repos, events, contrib }) {
 }
 
 const hourLabel = h => h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`;
-const pretty = d => { if (!d) return ''; const [y, m, dd] = d.split('-').map(Number); return `${MONTHS[m - 1]} ${dd}`; };
+const pretty = d => { if (!d) return ''; const [, m, dd] = d.split('-').map(Number); return `${MONTHS[m - 1]} ${dd}`; };
 
 function persona(s) {
   if (s.total < 30) return { emoji: '👀', title: 'The Quiet Observer', line: 'Few commits, big plans. Your best work is still loading.' };
@@ -311,7 +311,7 @@ function buildSlides(s, roastMode) {
 }
 
 /* ---------------- story player ---------------- */
-let idx = 0, timer = null, startT = 0, slidesEls = [], barEls = [], current = null;
+let idx = 0, timer = null, startT = 0, slidesEls = [], barEls = [];
 
 function showSlide(i) {
   idx = Math.max(0, Math.min(slidesEls.length - 1, i));
@@ -333,7 +333,6 @@ function showSlide(i) {
 }
 
 function openStory(s, roastMode) {
-  current = { s, roastMode };
   const html = buildSlides(s, roastMode);
   $('slides').innerHTML = html.join('');
   slidesEls = [...$('slides').children];
@@ -446,7 +445,7 @@ function wireCard(s, roastMode) {
   $('dl').onclick = () => $('card-canvas').toBlob(async b => {
     const file = new File([b], `git-recap-${YEAR}-${s.login}.png`, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
-      try { await navigator.share({ files: [file], text: text + ' ' + shareUrl(s) }); return; } catch {}
+      try { await navigator.share({ files: [file], text: text + ' ' + shareUrl(s) }); return; } catch { /* share cancelled or unsupported: fall back to download */ }
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -529,9 +528,7 @@ async function drawVersus(a, b) {
   return v;
 }
 
-let vsPair = null;
 async function openVersus(a, b) {
-  vsPair = [a, b];
   show('versus');
   history.replaceState(null, '', `?u=${encodeURIComponent(a.login)}&vs=${encodeURIComponent(b.login)}`);
   const v = await drawVersus(a, b);
@@ -546,7 +543,6 @@ async function openVersus(a, b) {
   $('vs-rematch').onclick = () => openVersus(b, a);
   $('vs-back').onclick = () => { cancelAnimationFrame(timer); show('home'); history.replaceState(null, '', location.pathname); };
 }
-$('vs-star').href = REPO_URL;
 
 /* ---------------- main ---------------- */
 const LOADING = ['Reading your commits…', 'Counting your streaks…', 'Judging your variable names…', 'Measuring your caffeine intake…', 'Wrapping it up…'];

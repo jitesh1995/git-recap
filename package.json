@@ -1,0 +1,16 @@
+{
+  "name": "git-recap",
+  "private": true,
+  "description": "Dev-only tooling for checks. The site itself has no build step and no runtime dependencies.",
+  "scripts": {
+    "lint:html": "html-validate index.html",
+    "lint:js": "eslint app.js",
+    "lint": "npm run lint:html && npm run lint:js"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "eslint": "9.39.1",
+    "globals": "15.15.0",
+    "html-validate": "9.7.1"
+  }
+}
