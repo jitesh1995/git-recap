@@ -55,6 +55,17 @@ cd git-recap
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
+### Checks
+
+The site has no build step, but every push and pull request runs two quick checks in GitHub Actions (`.github/workflows/ci.yml`): HTML validation with [html-validate](https://html-validate.org/) and JavaScript linting with [ESLint](https://eslint.org/). Run them locally with:
+
+```bash
+npm ci
+npm run lint
+```
+
+`package.json` only lists these dev tools; nothing from `node_modules` is shipped to the site.
+
 To host your own copy for free: fork the repo, go to **Settings → Pages**, choose **Deploy from a branch**, pick `main` and `/ (root)`, and save.
 
 ## Good to know
