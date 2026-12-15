@@ -24,3 +24,5 @@ jobs:
         run: npm run lint:html
       - name: Lint JavaScript
         run: npm run lint:js
+      - name: Test
+        run: npm test

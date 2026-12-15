@@ -37,14 +37,14 @@ async function gh(path) {
 }
 
 async function getEvents(u) {
-  const all = [];
+  const events = [];
   for (let p = 1; p <= 3; p++) {
     let page;
-    try { page = await gh(`/users/${u}/events/public?per_page=100&page=${p}`); } catch { break; }
-    all.push(...page);
+    try { page = await gh(`/users/${u}/events/public?per_page=100&page=${p}`); } catch { return { events, complete: false }; }
+    events.push(...page);
     if (page.length < 100) break;
   }
-  return all;
+  return { events, complete: true };
 }
 
 async function getContrib(u) {
@@ -67,21 +67,25 @@ async function gather(u) {
   const cached = cacheGet(u);
   if (cached) return cached;
   const user = await gh(`/users/${encodeURIComponent(u)}`);
-  const [repos, events, contrib] = await Promise.all([
-    gh(`/users/${encodeURIComponent(u)}/repos?per_page=100&sort=pushed&type=owner`).catch(() => []),
+  // Repos are required: without them the recap would claim 0 stars and no languages, so let a failure
+  // reach the error screen. Events and the calendar are optional and the recap works around them.
+  const [repos, { events, complete }, contrib] = await Promise.all([
+    gh(`/users/${encodeURIComponent(u)}/repos?per_page=100&sort=pushed&type=owner`),
     getEvents(encodeURIComponent(u)),
     getContrib(u),
   ]);
   const raw = { user, repos, events, contrib };
-  cacheSet(u, raw);
+  // Only cache full results, so a brief outage isn't replayed for the next 30 minutes.
+  if (complete && contrib) cacheSet(u, raw);
   return raw;
 }
 
 /* ---------------- analysis ---------------- */
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-function analyze({ user, repos, events, contrib }) {
-  const todayISO = iso(new Date());
+// `now` is a parameter so tests can pick the date.
+function analyze({ user, repos, events, contrib }, now = new Date()) {
+  const todayISO = iso(now);
   const yStart = `${YEAR}-01-01`, yEnd = `${YEAR}-12-31`;
   const lastDay = todayISO < yEnd ? todayISO : yEnd;
 
@@ -351,9 +355,12 @@ $('tap-right').addEventListener('click', () => showSlide(idx + 1));
 $('close').addEventListener('click', closeStory);
 document.addEventListener('keydown', e => {
   if (!$('story').classList.contains('active')) return;
+  if (e.key === 'Escape') return closeStory();
+  // Don't steal keys from controls inside the story: arrows move the text cursor, Space presses a button.
+  if (e.target.closest('#story input')) return;
+  if (e.key === ' ' && e.target.closest('#story button')) return;
   if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); showSlide(idx + 1); }
   if (e.key === 'ArrowLeft') showSlide(idx - 1);
-  if (e.key === 'Escape') closeStory();
 });
 
 /* ---------------- share card (canvas) ---------------- */
@@ -564,7 +571,7 @@ async function withLoading(fn) {
       : 'Could not reach GitHub. Check your connection and try again.';
   } finally { clearInterval(iv); }
 }
-const load = u => gather(u).then(analyze).catch(e => { throw new Error(e.message === 'NOT_FOUND' ? 'NOT_FOUND:' + u : e.message); });
+const load = u => gather(u).then(raw => analyze(raw)).catch(e => { throw new Error(e.message === 'NOT_FOUND' ? 'NOT_FOUND:' + u : e.message); });
 
 function run(u, roastMode) {
   u = cleanName(u);
@@ -604,5 +611,5 @@ const q = new URLSearchParams(location.search);
 if (q.get('u') && q.get('vs')) { $('username').value = q.get('u'); runVersus(q.get('u'), q.get('vs')); }
 else if (q.get('u')) { $('username').value = q.get('u'); $('roast').checked = q.get('roast') === '1'; run(q.get('u'), q.get('roast') === '1'); }
 
-window.__gitRecap = { analyze }; // handy for tests
+window.__gitRecap = { analyze }; // used by test/app.test.js
 })();
