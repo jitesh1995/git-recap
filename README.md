@@ -57,11 +57,12 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 ### Checks
 
-The site has no build step, but every push and pull request runs two quick checks in GitHub Actions (`.github/workflows/ci.yml`): HTML validation with [html-validate](https://html-validate.org/) and JavaScript linting with [ESLint](https://eslint.org/). Run them locally with:
+The site has no build step, but every push and pull request runs three quick checks in GitHub Actions (`.github/workflows/ci.yml`): HTML validation with [html-validate](https://html-validate.org/), JavaScript linting with [ESLint](https://eslint.org/), and tests that load the real page in [jsdom](https://github.com/jsdom/jsdom) with the network stubbed. Run them locally with:
 
 ```bash
 npm ci
 npm run lint
+npm test
 ```
 
 `package.json` only lists these dev tools; nothing from `node_modules` is shipped to the site.
